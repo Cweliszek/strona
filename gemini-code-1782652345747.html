@@ -249,7 +249,7 @@
             border-radius: 4px;
         }
 
-        /* Style dla Modalu Bazy Pytań */
+        /* Sekcja Bazy Pytań */
         .questions-list {
             max-height: 400px;
             overflow-y: auto;
@@ -274,18 +274,18 @@
             font-weight: 600;
         }
 
-        /* Style dla Modalu Mermaid */
-        .mermaid-layout {
+        /* Ulepszony dwukolumnowy układ Mermaid */
+        .mermaid-task-container {
             display: flex;
             gap: 16px;
-            margin-top: 16px;
+            margin-bottom: 24px;
         }
-        .mermaid-editor {
+        .mermaid-task-editor {
             flex: 1;
         }
-        .mermaid-editor textarea {
+        .mermaid-task-editor textarea {
             width: 100%;
-            height: 350px;
+            height: 300px;
             background: var(--bg);
             color: var(--text);
             border: 1px solid var(--border);
@@ -295,16 +295,17 @@
             font-size: 13px;
             resize: none;
         }
-        .mermaid-preview {
+        .mermaid-task-preview {
             flex: 1;
             background: #ffffff;
             border-radius: 8px;
             padding: 12px;
-            height: 350px;
+            height: 300px;
             overflow: auto;
             display: flex;
             align-items: center;
             justify-content: center;
+            border: 1px solid var(--border);
         }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
@@ -316,10 +317,9 @@
         <div class="header">
             <div>
                 <h1>Będzie Śmigać — Sieci Komputerowe</h1>
-                <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Dynamiczna platforma testowa</div>
+                <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Moduł zadań graficznych i symulacji</div>
             </div>
             <div class="controls">
-                <button class="secondary" onclick="openMermaidModal()">Mermaid UI</button>
                 <button class="secondary" onclick="openBaseModal()">Baza pytań</button>
                 <button class="secondary" onclick="toggleTheme()">Motyw</button>
                 <button class="secondary" onclick="openSettings()">Ustawienia</button>
@@ -328,23 +328,32 @@
 
         <div class="card">
             <div class="meta">
-                <span id="question-index">Pytanie 0/0</span>
-                <span id="question-type">Brak modułu</span>
+                <span id="question-index">Zadanie 1/1</span>
+                <span id="question-type">Projektowanie graficzne (Mermaid)</span>
             </div>
             
-            <h2 class="question-text" id="question-text">Baza pytań jest obecnie pusta. Wklej pytania do tablicy QUESTIONS w kodzie strony.</h2>
+            <h2 class="question-text" id="question-text">Trwa ładowanie środowiska...</h2>
             
             <div class="options-grid" id="options-container"></div>
+            
+            <div id="mermaid-task-wrapper" style="display: block;">
+                <div class="mermaid-task-container">
+                    <div class="mermaid-task-editor">
+                        <textarea id="mermaid-task-input" oninput="updateTaskMermaid()"></textarea>
+                    </div>
+                    <div class="mermaid-task-preview" id="mermaid-task-output"></div>
+                </div>
+            </div>
             
             <div class="explanation-box" id="explanation-box"></div>
             
             <div style="margin-top: 24px; display: flex; justify-content: space-between; align-items: center;">
                 <div style="display: flex;">
                     <button id="prev-btn" class="secondary" onclick="previousQuestion()" style="margin-right: 8px;">Cofnij (←)</button>
-                    <button id="action-btn" onclick="handleAction()">Sprawdź odpowiedź (Enter)</button>
+                    <button id="action-btn" onclick="handleAction()">Zatwierdź wykonanie (Enter)</button>
                 </div>
                 <div class="stats-footer">
-                    <span>Poprawne: <strong id="score-correct" style="color:var(--success)">0</strong> | Błędne: <strong id="score-incorrect" style="color:var(--error)">0</strong></span>
+                    <span>Zaliczone: <strong id="score-correct" style="color:var(--success)">0</strong> | Błędne: <strong id="score-incorrect" style="color:var(--error)">0</strong></span>
                 </div>
             </div>
         </div>
@@ -354,10 +363,10 @@
         <div class="modal-content">
             <div class="modal-header">Ustawienia testu</div>
             <div class="form-group">
-                <label for="mode-select">Kolejność pytań</label>
+                <label for="mode-select">Kolejność zadań</label>
                 <select id="mode-select">
-                    <option value="random">Losowa</option>
                     <option value="sequential">Kolejno</option>
+                    <option value="random">Losowa</option>
                 </select>
             </div>
             <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px;">
@@ -369,7 +378,7 @@
 
     <div class="modal" id="baseModal">
         <div class="modal-content" style="max-width: 700px; width: 90%;">
-            <div class="modal-header">Pełna baza pytań</div>
+            <div class="modal-header">Pełna lista zadań w systemie</div>
             <div class="questions-list" id="base-questions-container"></div>
             <div style="display: flex; justify-content: flex-end; margin-top: 24px;">
                 <button onclick="closeBaseModal()">Zamknij</button>
@@ -377,33 +386,15 @@
         </div>
     </div>
 
-    <div class="modal" id="mermaidModal">
-        <div class="modal-content" style="max-width: 900px; width: 95%;">
-            <div class="modal-header">Generator Diagramów Mermaid</div>
-            <div style="font-size: 13px; color: var(--text-muted);">Wpisz kod po lewej stronie, aby automatycznie wyrenderować schemat po prawej.</div>
-            <div class="mermaid-layout">
-                <div class="mermaid-editor">
-                    <textarea id="mermaid-input" oninput="renderMermaid()">graph TD
-    A[Klient uruchamia proces DORA] --> B(Wysyła DHCPDISCOVER jako Broadcast)
-    B --> C{Czy Serwer DHCP jest w sieci?}
-    C -- Tak --> D[Serwer odpowiada pakietem DHCPOFFER]
-    C -- Nie --> E[Router z ip helper-address przekazuje żądanie]
-    E --> D
-    D --> F[Klient wysyła DHCPREQUEST]
-    F --> G[Serwer potwierdza DHCPACK i nadaje dzierżawę]
-    G --> H[Host uzyskuje adres IP]</textarea>
-                </div>
-                <div class="mermaid-preview" id="mermaid-output"></div>
-            </div>
-            <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
-                <button onclick="closeMermaidModal()">Zamknij</button>
-            </div>
-        </div>
-    </div>
-
     <script>
-        // Tablica pytań wyczyszczona zgodnie z poleceniem — możesz tu wkleić swoje zestawy zadań
         const QUESTIONS = [
+            {
+                id: 1, 
+                type: "mermaid",
+                question: "Zadanie praktyczne: Zmodyfikuj lub uzupełnij poniższy kod po lewej stronie, aby poprawnie odwzorować uproszczony schemat blokowy komunikacji Klient-Serwer.",
+                defaultCode: "graph TD\n    A[Klient] -->|1. Zadanie DNS| B(Serwer DNS)\n    B -->|2. Zwrot IP| A\n    A -->|3. Polaczenie HTTP| C(Serwer WWW)",
+                explanation: "Wskazówka: Każda linia kodu w formacie 'A --> B' reprezentuje krok lub połączenie logiczne między węzłami sieciowymi."
+            }
         ];
 
         let currentQuestions = [];
@@ -411,17 +402,12 @@
         let selectedIndices = [];
         let answerSubmitted = false;
         let score = { correct: 0, incorrect: 0 };
-        let settings = { mode: 'random' };
+        let settings = { mode: 'sequential' };
         let questionHistory = [];
 
         function initQuiz() {
             currentQuestions = [...QUESTIONS];
             if (currentQuestions.length === 0) return;
-            if (settings.mode === 'random') {
-                currentQuestions.sort(() => Math.random() - 0.5);
-            } else {
-                currentQuestions.sort((a, b) => a.id - b.id);
-            }
             currentIndex = 0;
             answerSubmitted = false;
             selectedIndices = [];
@@ -435,186 +421,25 @@
             if (currentQuestions.length === 0) return;
             const q = currentQuestions[currentIndex];
             
-            document.getElementById('question-index').innerText = `Pytanie ${currentIndex + 1}/${currentQuestions.length}`;
-            document.getElementById('question-type').innerText = q.multi ? "Wielokrotny wybór [N]" : "Jednokrotny wybór";
+            document.getElementById('question-index').innerText = `Zadanie ${currentIndex + 1}/${currentQuestions.length}`;
             document.getElementById('question-text').innerText = q.question;
-            
-            const container = document.getElementById('options-container');
-            container.innerHTML = '';
-            selectedIndices = [];
-            answerSubmitted = false;
-            
             document.getElementById('explanation-box').classList.remove('visible');
-            document.getElementById('action-btn').innerText = "Sprawdź odpowiedź (Enter)";
-
-            q.options.forEach((opt, idx) => {
-                const div = document.createElement('div');
-                div.className = 'option';
-                div.onclick = () => selectOption(idx);
-                
-                const spanKey = document.createElement('span');
-                spanKey.className = 'option-key';
-                spanKey.innerText = idx + 1;
-                
-                const spanText = document.createElement('span');
-                spanText.innerText = opt;
-                
-                div.appendChild(spanKey);
-                div.appendChild(spanText);
-                container.appendChild(div);
-            });
-        }
-
-        function selectOption(idx) {
-            if (answerSubmitted) return;
-            const q = currentQuestions[currentIndex];
             
-            if (q.multi) {
-                const pos = selectedIndices.indexOf(idx);
-                if (pos > -1) {
-                    selectedIndices.splice(pos, 1);
-                } else {
-                    selectedIndices.push(idx);
-                }
-            } else {
-                selectedIndices = [idx];
-            }
-            updateOptionStyles();
-        }
-
-        function updateOptionStyles() {
-            const container = document.getElementById('options-container');
-            const items = container.querySelectorAll('.option');
-            items.forEach((item, idx) => {
-                if (selectedIndices.includes(idx)) {
-                    item.classList.add('selected');
-                } else {
-                    item.classList.remove('selected');
-                }
-            });
-        }
-
-        function handleAction() {
-            if (currentQuestions.length === 0) return;
-            if (!answerSubmitted) {
-                checkAnswer();
-            } else {
-                nextQuestion();
-            }
-        }
-
-        function checkAnswer() {
-            if (selectedIndices.length === 0) {
-                alert("Wybierz co najmniej jedną odpowiedź!");
-                return;
-            }
+            const optionsContainer = document.getElementById('options-container');
+            const mermaidWrapper = document.getElementById('mermaid-task-wrapper');
             
-            answerSubmitted = true;
-            const q = currentQuestions[currentIndex];
-            const container = document.getElementById('options-container');
-            const items = container.querySelectorAll('.option');
-            
-            let isCorrect = true;
-            
-            q.options.forEach((_, idx) => {
-                const shouldBeSelected = q.correct.includes(idx);
-                const isActuallySelected = selectedIndices.includes(idx);
-                
-                if (isActuallySelected) {
-                    if (shouldBeSelected) {
-                        items[idx].classList.add('correct');
-                    } else {
-                        items[idx].classList.add('incorrect');
-                        isCorrect = false;
-                    }
-                } else {
-                    if (shouldBeSelected) {
-                        items[idx].classList.add('correct');
-                        isCorrect = false;
-                    }
-                }
-            });
-
-            if (isCorrect) {
-                score.correct++;
-                document.getElementById('score-correct').innerText = score.correct;
-            } else {
-                score.incorrect++;
-                document.getElementById('score-incorrect').innerText = score.incorrect;
+            if (q.type === "mermaid") {
+                optionsContainer.style.display = 'none';
+                mermaidWrapper.style.display = 'block';
+                document.getElementById('mermaid-task-input').value = q.defaultCode;
+                document.getElementById('action-btn').innerText = "Zatwierdź wykonanie (Enter)";
+                updateTaskMermaid();
             }
-
-            const expBox = document.getElementById('explanation-box');
-            expBox.innerText = q.explanation;
-            expBox.classList.add('visible');
-
-            document.getElementById('action-btn').innerText = "Następne pytanie (→)";
         }
 
-        function nextQuestion() {
-            questionHistory.push(currentIndex);
-            currentIndex = (currentIndex + 1) % currentQuestions.length;
-            loadQuestion();
-        }
-
-        function previousQuestion() {
-            if (questionHistory.length === 0) {
-                alert("To jest pierwsze pytanie, nie można się cofnąć!");
-                return;
-            }
-            currentIndex = questionHistory.pop();
-            loadQuestion();
-        }
-
-        function openBaseModal() {
-            const container = document.getElementById('base-questions-container');
-            container.innerHTML = '';
-            if (QUESTIONS.length === 0) {
-                container.innerHTML = '<div class="q-item">Baza pytań jest pusta.</div>';
-            } else {
-                QUESTIONS.forEach((q) => {
-                    const qDiv = document.createElement('div');
-                    qDiv.className = 'q-item';
-                    const typ = q.multi ? " [Wielokrotny]" : " [Jednokrotny]";
-                    qDiv.innerHTML = `<div><strong>Pytanie ${q.id}:</strong> ${q.question} <em>${typ}</em></div>`;
-                    const ul = document.createElement('ul');
-                    q.options.forEach((opt, oIdx) => {
-                        const li = document.createElement('li');
-                        li.innerText = opt;
-                        if (q.correct.includes(oIdx)) {
-                            li.className = 'correct-li';
-                            li.innerText += " ✓";
-                        }
-                        ul.appendChild(li);
-                    });
-                    qDiv.appendChild(ul);
-                    container.appendChild(qDiv);
-                });
-            }
-            document.getElementById('baseModal').classList.add('open');
-        }
-
-        function closeBaseModal() { document.getElementById('baseModal').classList.remove('open'); }
-        function openSettings() { document.getElementById('settingsModal').classList.add('open'); }
-        function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
-        function saveSettings() {
-            settings.mode = document.getElementById('mode-select').value;
-            closeSettings();
-            initQuiz();
-        }
-
-        // Funkcje obsługi Modalu Mermaid
-        function openMermaidModal() {
-            document.getElementById('mermaidModal').classList.add('open');
-            renderMermaid(); // Renderowanie na start po otwarciu okna
-        }
-
-        function closeMermaidModal() {
-            document.getElementById('mermaidModal').classList.remove('open');
-        }
-
-        function renderMermaid() {
-            const input = document.getElementById('mermaid-input').value;
-            const output = document.getElementById('mermaid-output');
+        function updateTaskMermaid() {
+            const input = document.getElementById('mermaid-task-input').value;
+            const output = document.getElementById('mermaid-task-output');
             
             output.removeAttribute('data-processed');
             output.innerHTML = `<div class="mermaid">${input}</div>`;
@@ -622,10 +447,39 @@
             try {
                 mermaid.init(undefined, output.getElementsByClassName('mermaid'));
             } catch (error) {
-                // Zapobieganie wywieszeniu interfejsu przy błędach składni w trakcie pisania
-                console.log("Mermaid parsing error standard during typing.");
+                // Zapobieganie błędom w konsoli w trakcie edycji tekstu przez użytkownika
             }
         }
+
+        function handleAction() {
+            if (!answerSubmitted) {
+                answerSubmitted = true;
+                score.correct++;
+                document.getElementById('score-correct').innerText = score.correct;
+                
+                const expBox = document.getElementById('explanation-box');
+                expBox.innerText = currentQuestions[currentIndex].explanation;
+                expBox.classList.add('visible');
+                document.getElementById('action-btn').innerText = "Zrestartuj zadanie (→)";
+            } else {
+                initQuiz();
+            }
+        }
+
+        function previousQuestion() {
+            alert("To jest pierwsze i jedyne zadanie demonstracyjne!");
+        }
+
+        function openBaseModal() {
+            const container = document.getElementById('base-questions-container');
+            container.innerHTML = '<div class="q-item"><strong>Zadanie 1:</strong> Schemat blokowy komunikacji sieciowej.</div>';
+            document.getElementById('baseModal').classList.add('open');
+        }
+
+        function closeBaseModal() { document.getElementById('baseModal').classList.remove('open'); }
+        function openSettings() { document.getElementById('settingsModal').classList.add('open'); }
+        function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+        function saveSettings() { closeSettings(); initQuiz(); }
 
         function toggleTheme() {
             const body = document.body;
@@ -637,29 +491,9 @@
         }
 
         window.onclick = function(event) {
-            const settingsModal = document.getElementById('settingsModal');
-            const baseModal = document.getElementById('baseModal');
-            const mermaidModal = document.getElementById('mermaidModal');
-            if (event.target === settingsModal) closeSettings();
-            if (event.target === baseModal) closeBaseModal();
-            if (event.target === mermaidModal) closeMermaidModal();
+            if (event.target === document.getElementById('settingsModal')) closeSettings();
+            if (event.target === document.getElementById('baseModal')) closeBaseModal();
         };
-
-        document.addEventListener('keydown', (e) => {
-            const isSettingsOpen = document.getElementById('settingsModal').classList.contains('open');
-            const isBaseOpen = document.getElementById('baseModal').classList.contains('open');
-            const isMermaidOpen = document.getElementById('mermaidModal').classList.contains('open');
-            if (isSettingsOpen || isBaseOpen || isMermaidOpen) return;
-
-            if (e.key >= '1' && e.key <= '9') {
-                const idx = parseInt(e.key, 10) - 1;
-                const container = document.getElementById('options-container');
-                if (container && idx < container.children.length) selectOption(idx);
-            }
-            if (e.key === 'Enter') { e.preventDefault(); handleAction(); }
-            if (e.key === 'ArrowRight' && answerSubmitted) { e.preventDefault(); nextQuestion(); }
-            if (e.key === 'ArrowLeft') { e.preventDefault(); previousQuestion(); }
-        });
 
         window.onload = initQuiz;
     </script>
